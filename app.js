@@ -463,7 +463,8 @@ addEventListener('keydown', e => {
 let scrC = null, uiT = 0;
 function screenBuild() {
   app.innerHTML = `<div class="scr" id="scr">
-    <div class="bg"><i class="beam b1"></i><i class="beam b2"></i><i class="beam b3"></i><div class="pitch"></div></div>
+    <div class="bg"><i class="beam b1"></i><i class="beam b2"></i><i class="beam b3"></i><div class="pitch"></div><div class="rings"><i></i><i></i><i></i></div><div class="dust" id="dust"></div></div>
+    <div class="prog"><i id="pg"></i></div>
     <header class="sh"><button class="ghost" data-back>← Back</button><div class="st"><b id="sT"></b><span id="sL"></span></div><button class="ghost" id="fsb">Full screen</button></header>
     <main class="stage" id="stage"><div class="cw" id="cw"></div>
       <div class="bid"><div class="bl" id="bl">Current bid</div><div class="bn"><span id="bn">0</span><em>pts</em></div><div class="jmp" id="jmp"></div>
@@ -472,13 +473,41 @@ function screenBuild() {
     <section class="res" id="res"><div class="rh"><h2 id="rT">Final squads</h2><button id="pdf">Download PDF</button></div><div class="rg" id="rg"></div></section>
     <footer class="obar" id="obar"></footer>
     <div class="over" id="over"></div><canvas id="cf"></canvas></div>`;
+  makeDust($('dust'));
   scrC = { card: '', leader: null, ev: S.live.ev.t, shown: null, view: '', res: '' };
   app.querySelector('[data-back]').onclick = () => { try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {} go(''); };
   $('fsb').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} awake(); };
   $('pdf').onclick = downloadPDF;
   const scr = $('scr');
   const show = () => { scr.classList.add('ui'); clearTimeout(uiT); uiT = setTimeout(() => scr.classList.remove('ui'), 2500); };
-  scr.addEventListener('mousemove', show); scr.addEventListener('touchstart', show, { passive: true }); show();
+  scr.addEventListener('mousemove', show); scr.addEventListener('touchstart', show, { passive: true });
+  const hide = () => { clearTimeout(uiT); scr.classList.remove('ui'); };
+  scr.addEventListener('mouseleave', hide); document.documentElement.addEventListener('mouseleave', hide); show();
+  scr.classList.toggle('isfs', !!document.fullscreenElement);
+}
+
+/* ───────── animated welcome screen ───────── */
+function idleHTML(st, owners, done) {
+  let i = 0;
+  const words = String(st.title).split(/\s+/).map(w => '<span class="w" aria-hidden="true">' + [...w].map(c => '<span class="ch" style="--i:' + (i++) + '">' + esc(c) + '</span>').join('') + '</span>').join(' ');
+  const label = owners ? (done ? 'Next player coming up' : 'Welcome to') : 'Waiting for the host';
+  const sub = owners
+    ? `<small class="is"><span style="--k:0"><em data-to="${owners}">0</em> owners</span><span style="--k:1"><em data-to="${st.budget}">0</em> points each</span><span style="--k:2"><em data-to="${st.maxP}">0</em> players per squad</span></small>`
+    : `<small class="is"><span style="--k:0">Open Host controls to begin</span></small>`;
+  return `<div class="iw"><span class="il">${label}</span><b class="it" aria-label="${esc(st.title)}">${words}</b>${sub}</div>`;
+}
+function countUp(root) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.querySelectorAll('[data-to]').forEach((el, n) => {
+    const to = +el.dataset.to; if (still) { el.textContent = to; return; }
+    const t0 = performance.now() + 1300 + n * 180, d = 1100;
+    const f = now => { if (!el.isConnected) return; const k = Math.max(0, Math.min(1, (now - t0) / d)); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  });
+}
+function makeDust(box) {
+  if (!box) return;
+  for (let n = 0; n < 26; n++) { const i = document.createElement('i'); i.style.cssText = `--x:${(Math.random() * 100).toFixed(1)}%;--s:${(.3 + Math.random() * .6).toFixed(2)}vh;--d:${(14 + Math.random() * 16).toFixed(1)}s;--l:-${(Math.random() * 30).toFixed(1)}s;--dx:${((Math.random() - .5) * 14).toFixed(1)}vw`; box.appendChild(i); }
 }
 let raf = 0;
 function countTo(el, to) {
@@ -502,6 +531,7 @@ function screenData() {
   if (!$('scr')) screenBuild();
   const scr = $('scr'), st = S.settings, p = pl(S.live.cur), all = PL(), done = all.filter(x => x.status === 'sold').length;
   $('sT').textContent = st.title;
+  $('pg').style.width = (all.length ? done / all.length * 100 : 0) + '%';
   const results = st.view === 'results';
   $('sL').textContent = results ? done + ' players sold' : p ? 'Player ' + (all.findIndex(x => x.id === p.id) + 1) + ' of ' + all.length + ' · ' + done + ' sold' : done + ' of ' + all.length + ' sold';
   const pp = p ? P(p) : POS.MID;
@@ -516,12 +546,11 @@ function screenData() {
   } else scrC.res = '';
 
   if (!p) {
-    const owners = OW().length;
-    $('idle').innerHTML = owners
-      ? `<div><span class="il">${done ? 'Next player coming up' : 'Welcome to'}</span><b>${esc(st.title)}</b><small>${owners} owners · ${st.budget} points each · ${st.maxP} players per squad</small></div>`
-      : `<div><span class="il">Waiting for the host</span><b>${esc(st.title)}</b><small>Open Host controls to begin</small></div>`;
+    const owners = OW().length, ik = [owners, done, st.title, st.budget, st.maxP].join('|'), idle = $('idle');
+    if (idle.dataset.k !== ik) { idle.dataset.k = ik; idle.innerHTML = idleHTML(st, owners, done); countUp(idle); }
     scrC.card = ''; scrC.leader = null; scrC.shown = null;
   } else {
+    $('idle').dataset.k = '';
     const ck = [p.id, p.name, p.pos, p.base, p.note, (p.img || '').length].join('|');
     if (ck !== scrC.card) { const fresh = scrC.card.split('|')[0] !== p.id; scrC.card = ck; $('cw').innerHTML = cardHTML(p); if (!fresh) $('cw').firstElementChild.classList.remove('enter'); }
     const isSold = p.status === 'sold';
@@ -614,6 +643,7 @@ function downloadPDF() {
   }).catch(() => toast('Could not create the PDF — check the internet connection')).finally(() => { btn.disabled = false; btn.textContent = 'Download PDF'; });
 }
 
+document.addEventListener('fullscreenchange', () => { const s = $('scr'); if (s) s.classList.toggle('isfs', !!document.fullscreenElement); });
 addEventListener('resize', () => { if (route() === 'screen' && scrC) { const c = $('cf'); if (c) { c.width = innerWidth; c.height = innerHeight; } } });
 boot();
 })();

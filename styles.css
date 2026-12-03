@@ -182,6 +182,7 @@ textarea{min-height:120px;resize:vertical}
 .sh .st span{color:rgba(255,255,255,.6);font-size:2.3vh;font-weight:600}
 .ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);opacity:0;transition:opacity .3s}
 .scr.ui .ghost{opacity:1}
+.scr.isfs .ghost{display:none}
 .scr.done .stage{opacity:.06;filter:blur(6px)}
 .stage{position:absolute;inset:11vh 4vw 4vh;transition:opacity .4s,filter .4s;display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);gap:4vw;align-items:center;z-index:2;transition:inset .4s}
 .scr.ob-on .stage{bottom:20vh}
@@ -282,3 +283,35 @@ textarea{min-height:120px;resize:vertical}
 .rc .rt{display:flex;justify-content:space-between;font:600 1.9vh Barlow;color:rgba(255,255,255,.6);border-top:.15vh solid rgba(255,255,255,.1);padding-top:.8vh}
 .rc .rt b{color:var(--ink);font:800 2.4vh/1 var(--cond)}
 @media(prefers-reduced-motion:reduce){.pc,.pc.enter,.beam,.pc::after,.pop,.jmp.go,.lead.in,.over.slam .ovs,.rc{animation:none!important;opacity:1}}
+/* ── projector: animated welcome screen ── */
+.prog{position:absolute;top:0;left:0;right:0;height:.6vh;background:rgba(255,255,255,.06);z-index:5}
+.prog i{display:block;height:100%;width:0;background:var(--pc);box-shadow:0 0 2vh var(--pc);transition:width 1s cubic-bezier(.2,.9,.3,1)}
+.pitch{animation:breathe 7s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.45}}
+.rings{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0;transition:opacity 1s}
+.scr.isidle .rings{opacity:1}
+.rings i{position:absolute;left:0;top:0;width:42vh;height:42vh;margin:-21vh 0 0 -21vh;border-radius:50%;border:.3vh solid color-mix(in srgb,var(--pc) 70%,#fff);opacity:0;animation:ripple 6s cubic-bezier(.2,.5,.3,1) infinite}
+.rings i:nth-child(2){animation-delay:2s}.rings i:nth-child(3){animation-delay:4s}
+@keyframes ripple{0%{transform:scale(1);opacity:.55}100%{transform:scale(3.4);opacity:0}}
+.dust{position:absolute;inset:0;pointer-events:none}
+.dust i{position:absolute;bottom:-3vh;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:color-mix(in srgb,var(--pc) 55%,#fff);opacity:0;filter:blur(.15vh);animation:rise var(--d) linear var(--l) infinite}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}10%{opacity:.55}90%{opacity:.3}100%{transform:translate(var(--dx),-112vh);opacity:0}}
+.iw{display:grid;justify-items:center;animation:idleFloat 9s ease-in-out infinite}
+@keyframes idleFloat{50%{translate:0 -1.2vh}}
+.idle .il{display:inline-flex;align-items:center;gap:1.6vw;animation:ilIn 1s .1s both cubic-bezier(.2,.9,.3,1)}
+.idle .il::before,.idle .il::after{content:"";height:.3vh;width:6vw;animation:lineIn 1s .3s both ease-out}
+.idle .il::before{background:linear-gradient(90deg,transparent,var(--pc));transform-origin:right}
+.idle .il::after{background:linear-gradient(90deg,var(--pc),transparent);transform-origin:left}
+@keyframes ilIn{from{opacity:0;letter-spacing:1.2em}to{opacity:1;letter-spacing:.02em}}
+@keyframes lineIn{from{transform:scaleX(0)}to{transform:none}}
+.it{--ink:#eef1f6;perspective:90vh;color:var(--ink)}
+.it .w{display:inline-block;white-space:nowrap}
+.it .ch{display:inline-block;transform-origin:50% 100%;animation:chIn .9s calc(.35s + var(--i)*45ms) cubic-bezier(.2,.9,.25,1.15) both,chGlow 6s calc(2.4s + var(--i)*80ms) ease-in-out infinite}
+@keyframes chIn{from{opacity:0;transform:translateY(55%) rotateX(-90deg) scale(.85);filter:blur(1.2vh)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes chGlow{0%,22%,100%{color:var(--ink);text-shadow:0 0 0 transparent}10%{color:#fff;text-shadow:0 0 3.5vh var(--pc),0 0 .8vh rgba(255,255,255,.7)}}
+.idle .is{display:flex;justify-content:center;flex-wrap:wrap}
+.is span{animation:statIn .8s calc(1.3s + var(--k)*.18s) both cubic-bezier(.2,.9,.3,1)}
+.is span+span::before{content:"·";margin:0 1.4vw;color:var(--pc)}
+.is em{font-style:normal;color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+@keyframes statIn{from{opacity:0;transform:translateY(2vh)}}
+@media(prefers-reduced-motion:reduce){.pitch,.iw,.it .ch,.idle .il,.idle .il::before,.idle .il::after,.is span{animation:none!important;opacity:1}.rings,.dust{display:none}.prog i{transition:none}}
